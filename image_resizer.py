@@ -2,31 +2,55 @@ import os
 from PIL import Image
 import logging
 
-FromImgName = 'src_img'
-ToImgName = 'images'
-scaling_ratio = 4
+SrcImgDir = 'src_img'
+DstImgDir = 'images'
+scaling_ratio = 3
 
 outJsnFN = 'images.json'
 url_header = 'https://raw.githubusercontent.com/wiki/yharuki/photograph/images/'
 
-path_to_img = ''
-files = os.listdir(FromImgName)
+# Orientation タグ値にしたがった処理
+# PIL における Rotate の角度は反時計回りが正
+convert_image = {
+    1: lambda img: img,
+    2: lambda img: img.transpose(Image.FLIP_LEFT_RIGHT),                              # 左右反転
+    3: lambda img: img.transpose(Image.ROTATE_180),                                   # 180度回転
+    4: lambda img: img.transpose(Image.FLIP_TOP_BOTTOM),                              # 上下反転
+    5: lambda img: img.transpose(Image.FLIP_LEFT_RIGHT).transpose(Pillow.ROTATE_90),  # 左右反転＆反時計回りに90度回転
+    6: lambda img: img.transpose(Image.ROTATE_270),                                   # 反時計回りに270度回転
+    7: lambda img: img.transpose(Image.FLIP_LEFT_RIGHT).transpose(Pillow.ROTATE_270), # 左右反転＆反時計回りに270度回転
+    8: lambda img: img.transpose(Image.ROTATE_90),                                    # 反時計回りに90度回転
+}
+
+url_to_image = ''
+files = os.listdir(SrcImgDir)
+print("Processing.", end='', flush=True)
 for i, file in enumerate(files):
     if i == len(files) - 1:
-        path_to_img += '    "' + url_header + file + '"\n'
+        url_to_image += '    "' + url_header + file + '"\n'
     else:
-        path_to_img += '    "' + url_header + file + '",\n'
-    print(path_to_img)
-    img = Image.open(os.path.join(FromImgName, file))
-    img_resize = img.resize((img.width // scaling_ratio, img.height // scaling_ratio))
-    img_resize.save(os.path.join(ToImgName, file))
+        url_to_image += '    "' + url_header + file + '",\n'
+    print(".", end='', flush=True)
 
+    file_path = os.path.join(SrcImgDir, file)
+    img = Image.open(file_path)
+    exif = img._getexif()
+    orientation = exif.get(0x112, 1)
+
+    new_img = convert_image[orientation](img)
+
+    img_resize = new_img.resize((new_img.width // scaling_ratio, new_img.height // scaling_ratio))
+    img_resize.save(os.path.join(DstImgDir, file))
+
+# print(url_to_image)
 json_str =  '{\n'
 json_str += '  "url_list": [\n'
-json_str += path_to_img
+json_str += url_to_image
 json_str += '  ]\n'
 json_str += '}\n'
 
 f = open(outJsnFN, 'w', encoding='UTF-8')
 f.write(json_str)
 f.close() 
+
+print("finished.") 
