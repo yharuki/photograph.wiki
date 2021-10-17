@@ -4,7 +4,7 @@ import logging
 
 SrcImgDir = 'src_img'
 DstImgDir = 'images'
-scaling_ratio = 3
+scaling_ratio = 4
 
 outJsnFN = 'images.json'
 url_header = 'https://raw.githubusercontent.com/wiki/yharuki/photograph/images/'
@@ -39,7 +39,10 @@ for i, file in enumerate(files):
 
     new_img = convert_image[orientation](img)
 
-    img_resize = new_img.resize((new_img.width // scaling_ratio, new_img.height // scaling_ratio))
+    if new_img.width >= 1000 or new_img.height > 1000:
+        img_resize = new_img.resize((new_img.width // scaling_ratio, new_img.height // scaling_ratio))
+    else:
+        img_resize = new_img
     img_resize.save(os.path.join(DstImgDir, file))
 
 # print(url_to_image)
